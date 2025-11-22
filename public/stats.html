@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Stats - TinyLink</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; background: #f4f4f4; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        header { background: white; padding: 1rem 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        h1 { color: #2563eb; }
+        
+        .card { background: white; padding: 2rem; margin: 1rem 0; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0; }
+        .stat-card { background: #f8fafc; padding: 1.5rem; border-radius: 8px; text-align: center; }
+        .stat-number { font-size: 2rem; font-weight: bold; color: #2563eb; }
+        .stat-label { color: #6b7280; margin-top: 0.5rem; }
+        
+        .back-link { display: inline-block; margin-bottom: 1rem; color: #2563eb; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        
+        .url-display { background: #f1f5f9; padding: 1rem; border-radius: 4px; margin: 1rem 0; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>📊 Link Statistics</h1>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="/" class="back-link">← Back to Dashboard</a>
+        
+        <div class="card">
+            <div id="loading">Loading statistics...</div>
+            <div id="statsContent" style="display: none;">
+                <h2 id="statsTitle">Statistics for: <span id="linkCode"></span></h2>
+                
+                <div class="url-display">
+                    <strong>Target URL:</strong> <span id="targetUrl"></span><br>
+                    <strong>Short URL:</strong> <span id="shortUrl"></span>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalClicks">0</div>
+                        <div class="stat-label">Total Clicks</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="linkCreated">-</div>
+                        <div class="stat-label">Created</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="lastClicked">-</div>
+                        <div class="stat-label">Last Clicked</div>
+                    </div>
+                </div>
+            </div>
+            <div id="errorMessage" style="display: none; color: #dc2626; text-align: center; padding: 2rem;">
+                Link not found or error loading statistics.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get the short code from URL
+        const pathParts = window.location.pathname.split('/');
+        const shortCode = pathParts[pathParts.length - 1];
+        
+        document.getElementById('linkCode').textContent = shortCode;
+        document.getElementById('statsTitle').textContent = `Statistics for: ${shortCode}`;
+
+        // Load stats
+        async function loadStats() {
+            try {
+                const response = await fetch(`/api/links/${shortCode}`);
+                
+                if (response.ok) {
+                    const link = await response.json();
+                    displayStats(link);
+                } else {
+                    showError();
+                }
+            } catch (error) {
+                showError();
+            }
+        }
+
+        function displayStats(link) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('statsContent').style.display = 'block';
+            
+            document.getElementById('targetUrl').textContent = link.target_url;
+            document.getElementById('shortUrl').textContent = `${window.location.origin}/${link.short_code}`;
+            document.getElementById('totalClicks').textContent = link.clicks;
+            document.getElementById('linkCreated').textContent = new Date(link.created_at).toLocaleDateString();
+            document.getElementById('lastClicked').textContent = link.last_clicked 
+                ? new Date(link.last_clicked).toLocaleString()
+                : 'Never';
+        }
+
+        function showError() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+
+        // Load stats when page opens
+        loadStats();
+    </script>
+</body>
+</html>
